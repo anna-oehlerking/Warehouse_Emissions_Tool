@@ -175,7 +175,7 @@ a.pill:hover{background:var(--indigo);border-color:var(--indigo);color:#fff}
 </section>
 
 <section id="t5" hidden>
-  <p class="lede">Explore Chicago’s 77 community areas by warehouse density, environmental justice index, air quality and health index, or dominant race. Hover over a community area to see its details.</p>
+  <p class="lede">Explore Chicago’s 77 community areas by warehouse density, environmental justice index, or dominant race. Hover over a community area to see its details.</p>
   <div class="chi">
     <div class="card mapcard map" id="mapChi"></div>
     <div>
@@ -367,31 +367,30 @@ try{(function(){
   if(typeof CHI==='undefined'){$('t5').innerHTML='<p class="lede">Chicago data file (chicago_data.js) not found.</p>';return}
   const A=CHI.areas,el=$('mapChi');
   const RC={White:'#AEB8FE',Black:'#575D90','Hispanic/Latino':'#F79256',Asian:'#B0E298'},col=n=>RC[n]||'#B6244F';
-  const aqhOK=A.some(a=>a.aqh!=null);
-  const MS=[['dens','Warehouse density'],['ej','EJ index'],['aqh','AQH index'],['race','Dominant race']];
+  const MS=[['dens','Warehouse density'],['ej','EJ index'],['race','Dominant race']];
   const NOTE={dens:'Shaded by warehouses per square mile. The scale is compressed so lower-density areas stay visible.',
     ej:'Shaded by the percent of residents living in Environmental Justice priority neighborhoods.',
-    aqh:'Shaded by the Air Quality and Health index.',race:'Colored by the largest race/ethnicity group in each community area.'};
-  const maxD=Math.max(...A.map(a=>a.dens)),aq=A.filter(a=>a.aqh!=null).map(a=>a.aqh),aMin=Math.min(...aq),aMax=Math.max(...aq);
+    race:'Colored by the largest race/ethnicity group in each community area.'};
+  const maxD=Math.max(...A.map(a=>a.dens));
   const f2=v=>v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
   let met='dens';
-  el.innerHTML=`<h2>Warehousing in Chicago</h2><div class="mbtns">${MS.map(m=>`<button type="button" data-m="${m[0]}"${m[0]===met?' class="on"':''}${m[0]==='aqh'&&!aqhOK?' disabled title="AQH index data has not been added yet"':''}>${m[1]}</button>`).join('')}</div>
+  el.innerHTML=`<h2>Warehousing in Chicago</h2><div class="mbtns">${MS.map(m=>`<button type="button" data-m="${m[0]}"${m[0]===met?' class="on"':''}>${m[1]}</button>`).join('')}</div>
   <div class="mapwrap"><svg viewBox="0 0 ${CHI.w} ${CHI.h}" role="img" aria-label="Map of Chicago community areas">${A.map((a,i)=>`<path data-i="${i}" d="${a.d}"/>`).join('')}<path class="hot"/></svg><div class="tip" hidden></div></div>
   <div class="legend"></div><div class="note"></div>`;
   const svg=el.querySelector('svg'),tip=el.querySelector('.tip'),hot=el.querySelector('.hot'),wrap=el.querySelector('.mapwrap'),leg=el.querySelector('.legend'),note=el.querySelector('.note');
   function paint(){
     el.querySelectorAll('path[data-i]').forEach(p=>{
       const a=A[+p.dataset.i],v=a[met];
-      p.style.fill=met==='race'?col(a.dom):v==null?'rgba(174,184,254,.15)':ramp(met==='dens'?Math.sqrt(v/maxD):met==='ej'?v/100:(v-aMin)/((aMax-aMin)||1),0)});
+      p.style.fill=met==='race'?col(a.dom):ramp(met==='dens'?Math.sqrt(v/maxD):v/100,0)});
     leg.innerHTML=met==='race'?[...new Set(A.map(a=>a.dom))].map(n=>`<span class="sw"><i style="background:${col(n)}"></i>${n}</span>`).join(''):
-      `<span>${met==='dens'?'0':met==='ej'?'0%':aMin}</span><i></i><span>${met==='dens'?maxD.toFixed(0)+' per sq mi':met==='ej'?'100%':aMax}</span>`;
+      `<span>${met==='dens'?'0':'0%'}</span><i></i><span>${met==='dens'?maxD.toFixed(0)+' per sq mi':'100%'}</span>`;
     note.textContent=NOTE[met];
   }
   const show=e=>{
     const p=e.target.closest&&e.target.closest('path[data-i]');
     if(!p){hot.removeAttribute('d');tip.hidden=true;return}
     const a=A[+p.dataset.i];hot.setAttribute('d',p.getAttribute('d'));
-    tip.innerHTML=`<b>${a.name}</b><div><span>Warehouses</span><b>${a.wh}</b></div><div><span>Warehouses per sq mi</span><b>${f2(a.dens)}</b></div><div><span>EJ index</span><b>${a.ej.toFixed(1)}%</b></div><div><span>AQH index</span><b>${a.aqh==null?'n/a':a.aqh}</b></div><div style="margin-top:6px;font-size:11px"><span>Residents by race/ethnicity</span></div>`+CHI.races.map((r,k)=>`<div style="font-size:11px"><span>${r}</span><b>${a.r[k].toFixed(1)}%</b></div>`).join('');
+    tip.innerHTML=`<b>${a.name}</b><div><span>Warehouses</span><b>${a.wh}</b></div><div><span>Warehouses per sq mi</span><b>${f2(a.dens)}</b></div><div><span>EJ index</span><b>${a.ej.toFixed(1)}%</b></div><div style="margin-top:6px;font-size:11px"><span>Residents by race/ethnicity</span></div>`+CHI.races.map((r,k)=>`<div style="font-size:11px"><span>${r}</span><b>${a.r[k].toFixed(1)}%</b></div>`).join('');
     tip.hidden=false;
     const r=wrap.getBoundingClientRect();
     tip.style.left=Math.max(0,Math.min(e.clientX-r.left+14,r.width-tip.offsetWidth))+'px';
@@ -404,7 +403,7 @@ try{(function(){
   paint();
   $('chiTbl').innerHTML='<table><thead><tr><th>Community area</th><th>Warehouses</th><th>Per sq mi</th><th>EJ index</th><th>Dominant race</th></tr></thead><tbody>'+
     A.map(a=>`<tr><td>${a.name}</td><td>${a.wh}</td><td>${f2(a.dens)}</td><td>${a.ej.toFixed(1)}%</td><td>${a.dom}</td></tr>`).join('')+'</tbody></table>';
-  $('chiAbout').innerHTML=`Warehouse counts and density cover ${A.reduce((s,a)=>s+a.wh,0)} warehouses across Chicago’s 77 community areas. The EJ index is the percent of residents living in Environmental Justice priority neighborhoods (2023; Chicago Department of Public Health, via Chicago Health Atlas). Race and ethnicity are shares of residents from 2020–2024 American Community Survey estimates (via Chicago Health Atlas); Hispanic/Latino residents can be of any race and the other groups are non-Hispanic.`+(aqhOK?'':' The Air Quality and Health (AQH) index has not been added yet.');
+  $('chiAbout').innerHTML=`Warehouse counts and density cover ${A.reduce((s,a)=>s+a.wh,0)} warehouses across Chicago’s 77 community areas. The EJ index is the percent of residents living in Environmental Justice priority neighborhoods (2023; Chicago Department of Public Health, via Chicago Health Atlas). Race and ethnicity are shares of residents from 2020–2024 American Community Survey estimates (via Chicago Health Atlas); Hispanic/Latino residents can be of any race and the other groups are non-Hispanic.`;
 })()}catch(e){console.error('Chicago tab',e)}
 
 // Tabs
